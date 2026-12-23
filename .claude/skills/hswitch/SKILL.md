@@ -21,7 +21,10 @@ hswitch switch --from claude --to codex --session "$SID" --cwd "$CWD" \
 - Always pass `--session`. The default (newest session in the cwd) is wrong in a shared checkout.
 - Pass at least one `--expect` fact that only this session knows (a branch name, a PR number).
 - Exit 1 means the check failed. Do not open the target. Use the incumbent escalation instead.
-- On a pass, start the target where the operator can watch it:
+- Move a session to another vendor only when the operator asked, or when `~/.cc-channels/$LABEL/hswitch-failover`
+  exists. The transcript goes to that vendor.
+- On a pass, stop the Claude unit first, so one process holds the label:
+  `systemctl --user stop treadmill-channel@$LABEL`. Then start the target where the operator can watch it:
   `tmux new -d -s "$LABEL-codex" -c "$CWD" codex resume <target_session>`.
 - The Codex session gets no treadmill-events or Telegram channel. Tell the coordinator by relay.
 
