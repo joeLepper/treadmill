@@ -1,5 +1,7 @@
 # Treadmill — root agent context
 
+Session roles and messaging conventions are in [`CLAUDE.md`](CLAUDE.md). Read it in every harness, not only in Claude Code.
+
 ## What is this directory?
 
 Treadmill is an opinionated agentic runner. We build systems that produce software with minimal human intervention by baking design, validation, documentation, and operations best practices into the runner itself. See [`docs/adrs/0001-treadmill-is-an-opinionated-agentic-runner.md`](docs/adrs/0001-treadmill-is-an-opinionated-agentic-runner.md) for the foundational decision.
