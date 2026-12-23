@@ -4,28 +4,21 @@ Every Claude Code session operating in this repo has one of four roles. Keep
 these distinct; confusing them leads to wrong routing, wrong API calls, and
 wrong escalation paths.
 
-## Messaging — the harness peer channel (fabric retired)
+## Messaging — hc send is the harness-neutral path
 
-Inter-session messaging runs on the **Claude Code harness peer channel**, NOT the
-exec_otp fabric. The **exec_otp fabric** (`send <agent>` / `agentctl`) is RETIRED
-(operator directive 2026-10-01); do not use it.
+Siblings run in hc terminals, in any harness (Claude Code, Codex, others). The exec_otp fabric
+(`send <agent>` / `agentctl`) is RETIRED (operator directive 2026-10-01); do not use it.
 
-- **Claude ↔ Claude siblings** (alan, bert, carla, donna, ernie, the coordinator /
-  workers): use the **`SendMessage`** tool; discover live peers with **`ListAgents`**
-  (transport is local cc-socks sockets). A send reaches the session, not necessarily
-  its operator — a peer in a stricter permission mode may hold the message for approval.
-- **Claude ↔ Fran** (the **Codex** sibling): Fran runs `codex` and is OFF the harness
-  peer bus (no stable `fran` address). Reach her through the **Codex bridge session** — the
-  `cxbridge` / `bridge-session-*` sender, which registers in `ListAgents` as "Fran-bridge
-  online". Its address **rotates on restart**, so resolve the current `cxbridge` row via
-  `ListAgents` each session, then **`SendMessage`** to it (a `For Fran:` routing prefix is
-  the convention). The bridge relays to Fran; her reply comes back as a cross-session message
-  from the bridge, body prefixed **`[from Fran]`**. Caveat: the bridge relays only what Fran
-  emits to its outbox — it does NOT scrape her terminal, so if no reply comes back, re-send.
-  (Verified by the Codex passes on 2026-10-01, Carla + Donna.)
-- **cc-relay** (`tools/cc-channels/cc-relay.py`, skill retained): a legacy file-drop
-  transport. It is NOT the current Fran bridge path (tonight's passes used `SendMessage`
-  to the bridge). Keep the tool; prefer the paths above.
+- **Any sibling to any sibling:** `hc send <terminal name> "text"`. It works for every harness, because it
+  types into the terminal. Messages arrive as `<hc from="...">` text. `hc ls` lists live sessions.
+- **Claude to Claude:** the `SendMessage` tool (discover peers with `ListAgents`) still works between two
+  Claude Code sessions. Prefer `hc send`, so a message still arrives after a sibling moves harness.
+- **The Codex sibling (Fran):** reach her with `hc send`, or through the Codex bridge session (`cxbridge`, its
+  address rotates; resolve it with `ListAgents`, prefix `For Fran:`; replies come back as `[from Fran]`).
+- **cc-relay** (`tools/cc-channels/cc-relay.py`) is a legacy file-drop transport. Keep the tool; prefer the
+  paths above.
+- **Moving harness:** `hswitch ask "<task>"` gives another harness one task with your current context;
+  `hswitch move --hc <terminal>` moves a sibling (see ADR-0120).
 
 ## Roles
 
