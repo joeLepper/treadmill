@@ -16,8 +16,8 @@ When a Claude session hits its usage limit, the limit-park recovery (`systemd/tr
 
 We decided that Treadmill calls `hswitch` as an external command at two points:
 
-1. **Cross-vendor failover.** When the limit-park recovery reaches its escalate path, it runs `hswitch switch --from claude --to codex` on the parked session (session id from `$STATE_ROOT/session-id`, cwd from `$STATE_ROOT/workdir`). On a passed check, the label continues in Codex. On a failed check, the existing escalation runs unchanged.
-2. **Per-task model choice.** A coordinator may run `hswitch route "<task title and intent>"` before it dispatches a worker, and set the worker's model from the answer. The per-role pin stays the default when `hswitch` is not installed or the route gives no rule match.
+1. **Cross-vendor failover.** When the limit-park recovery reaches its escalate path, it runs `hswitch switch --from claude --to codex` on the parked session (session id from `$STATE_ROOT/session-id`, cwd from `$STATE_ROOT/workdir`). On a passed check, the recovery stops the Claude unit first, then starts the Codex session, so one process holds the label at a time. On a failed check, the existing escalation runs unchanged. Failover is opt-in per label: it runs only when `$STATE_ROOT/hswitch-failover` exists, because it sends the transcript to another vendor. The first labels to opt in are workers; coordinators stay on the escalate path until they can receive Treadmill events in Codex.
+2. **Per-task model choice.** A coordinator may run `hswitch route "<task title and intent>"` before it dispatches a worker, and start the worker with both the harness and the model from the answer. `hswitch` logs each route decision in its outcome log. The per-role pin stays the default when `hswitch` is not installed or the route gives no rule match.
 
 Treadmill does not vendor `hswitch`. A missing `hswitch` binary leaves today's behavior unchanged.
 
@@ -43,7 +43,8 @@ The first slice ships only an operator skill (`.claude/skills/hswitch`) that mov
 
 ### Risks
 - A harness update breaks conversion. The recall check fails closed, and the incumbent escalation still runs.
-- **Falsifier:** a session that the limit-park recovery moved to Codex continues work that contradicts its pre-switch transcript, or a failed `hswitch` check leaves a session in neither harness and without an escalation.
+- A transcript can hold tool output that must not leave one vendor. The per-label opt-in marker keeps failover off by default.
+- **Falsifier:** a label that runs in Claude Code and Codex at the same time; a label without the opt-in marker whose transcript reaches Codex; or a failed `hswitch` check that leaves a session in neither harness and without an escalation.
 
 ## Follow-ups
 
